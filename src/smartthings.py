@@ -1,6 +1,18 @@
 import os
+import time
 import httpx
 from typing import Any, Dict, List
+
+# Common Samsung TV app name -> appId mappings. App IDs may vary by region/model.
+APP_NAME_TO_ID = {
+    "youtube": "111299001912",
+    "netflix": "3201907018807",
+    "prime video": "3201910019365",
+    "prime_video": "3201910019365",
+    "amazon prime": "3201910019365",
+    "hbo": "3201601007230",
+    "hbo max": "3201601007230",
+}
 
 
 class SmartThingsClient:
@@ -20,6 +32,21 @@ class SmartThingsClient:
             response.raise_for_status()
             return response.json()
 
+    def get_status(self) -> Dict[str, Any]:
+        url = f"{self.base_url}/devices/{self.device_id}/status"
+        with httpx.Client(timeout=10) as client:
+            response = client.get(url, headers=self._headers)
+            response.raise_for_status()
+            return response.json()
+
+    def is_on(self) -> bool:
+        status = self.get_status()
+        try:
+            value = status["components"]["main"]["switch"]["switch"]["value"]
+            return str(value).lower() == "on"
+        except Exception:
+            return False
+
     def turn_on(self) -> Dict[str, Any]:
         return self.send_commands([
             {"component": "main", "capability": "switch", "command": "on"}
@@ -38,6 +65,18 @@ class SmartThingsClient:
                 "capability": "audioVolume",
                 "command": "setVolume",
                 "arguments": [level],
+            }
+        ])
+    
+    def open_app(self, app: str) -> Dict[str, Any]:
+        key = app.strip().lower()
+        app_id = APP_NAME_TO_ID.get(key, app)
+        return self.send_commands([
+            {
+                "component": "main",
+                "capability": "custom.launchapp",
+                "command": "launchApp",
+                "arguments": [app_id],
             }
         ])
 

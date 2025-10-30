@@ -22,6 +22,19 @@ def tv_set_volume(level: int) -> dict:
     client = get_client_from_env()
     return client.set_volume(level)
 
+@mcp.tool(description="Open a TV app by name or appId (e.g., 'youtube' or '111299001912')")
+def tv_open_app(app: str) -> dict:
+    client = get_client_from_env()
+    messages = []
+    if not client.is_on():
+        messages.append("TV is off; turning on first…")
+        try:
+            client.turn_on()
+        except Exception as e:
+            return {"ok": False, "messages": messages + [f"Failed to turn on TV: {e}"]}
+    result = client.open_app(app)
+    return {"ok": True, "messages": messages, "result": result}
+
 @mcp.tool(description="Set the TV input source (e.g., hdmi1) via SmartThings")
 def tv_set_input(source: str) -> dict:
     client = get_client_from_env()
